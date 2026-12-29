@@ -1,0 +1,14 @@
+body {
+    --bg: #14161a;
+    --text: #e6e8ec;
+    --text-soft: #b8c0cc;
+    --text-muted: #8f98a8;
+    --border: #262a33;
+    --border-soft: #333944;
+    --track: #333944;
+    --accent: #7fa8e8;
+    --accent-soft: #1e2532;
+    --icon: #e6e8ec;
+    --cover-bg: #22262e;
+    --cover-shadow: rgba(0, 0, 0, 0.5);
+}

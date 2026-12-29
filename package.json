@@ -1,0 +1,17 @@
+{
+  "name": "webmusicplayer",
+  "version": "1.0.0",
+  "description": "一个简单的基于webAPI的音乐播放器",
+  "license": "MIT",
+  "author": "Cnkrru",
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "dev": "serve . -l 5175",
+    "script": "node src/node/inspect.js"
+  },
+  "dependencies": {
+    "music-metadata": "^13.10.0",
+    "serve": "^14.2.8"
+  }
+}

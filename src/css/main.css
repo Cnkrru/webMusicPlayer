@@ -1,0 +1,117 @@
+body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+
+.stage {
+    box-sizing: border-box;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 64px;
+    width: 100%;
+    max-width: 1120px;
+    min-height: 0;
+    margin: 0 auto;
+    padding: 48px 40px;
+}
+
+.album {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 6px;
+    width: 300px;
+}
+
+.cover {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    margin-bottom: 12px;
+    border-radius: 10px;
+    background: var(--cover-bg);
+    box-shadow: 0 6px 20px var(--cover-shadow);
+    object-fit: cover;
+}
+
+.audio {
+    display: none;
+}
+
+.music-name,
+.artist,
+.music-album {
+    overflow: hidden;
+    font-size: 14px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.music-list {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    max-width: 600px;
+    min-width: 0;
+    max-height: 68vh;
+    overflow-y: auto;
+}
+
+.list-item {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+.item-name {
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.item-artist {
+    flex: none;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.list-item-active {
+    background: var(--accent-soft);
+}
+
+.list-item-active .item-name {
+    color: var(--accent);
+}
+
+@media (max-width: 768px) {
+    .stage {
+        flex-direction: column;
+        gap: 28px;
+        padding: 32px 20px;
+    }
+
+    .album {
+        width: 62%;
+    }
+
+    .music-list {
+        width: 100%;
+        max-height: 34vh;
+    }
+}
