@@ -43,6 +43,7 @@ let isMuted = false
  * history:
  *   - 2026-12-27 创建，同步封面、音频地址、作者、进度与音量
  *   - 2026-12-29 新增歌名与专辑文本渲染，移除音量文本刷新
+ *   - 2026-12-29 末尾接入系统媒体元数据同步
  */
 function musicInit() {
     cover.src = currentList[index].cover
@@ -53,6 +54,7 @@ function musicInit() {
     progress.value = 0
     vol.value = music.volume * 100
     progressNum.innerHTML = `${formatTime(music.currentTime)}/${currentList[index].duration}`
+    mediaMetadataInit()
 }
 
 // ====================歌曲播放暂停==================== //
@@ -435,6 +437,62 @@ function keyEvent() {
 
 document.onkeydown = keyEvent
 
+// ====================系统媒体控制==================== //
+
+/*
+ * fn:同步媒体元数据
+ * des:把当前歌曲的歌名、作者、专辑与封面推给系统媒体控制栏
+ * type:private
+ * param:
+ *   - 无
+ * return：无
+ * date:2026-12-29
+ * history:
+ *   - 2026-12-29 创建，供移动端通知栏与锁屏显示歌曲信息
+ */
+function mediaMetadataInit() {
+    navigator.mediaSession.metadata = new MediaMetadata({
+        title: currentList[index].id,
+        artist: currentList[index].artist,
+        album: currentList[index].album,
+        artwork: [
+            { src: currentList[index].cover, sizes: '512x512', type: 'image/jpeg' },
+        ],
+    })
+}
+
+/*
+ * fn:注册媒体按键
+ * des:把系统媒体控制栏的播放、暂停、上一首、下一首与快进快退接到已有函数上
+ * type:private
+ * param:
+ *   - 无
+ * return：无
+ * date:2026-12-29
+ * history:
+ *   - 2026-12-29 创建，接管系统媒体按键
+ */
+function mediaActionInit() {
+    navigator.mediaSession.setActionHandler('play',()=>{
+        music.play()
+        isPlay = true
+        changPapIcon()
+    })
+    navigator.mediaSession.setActionHandler('pause',()=>{
+        music.pause()
+        isPlay = false
+        changPapIcon()
+    })
+    navigator.mediaSession.setActionHandler('previoustrack',preMusicEvent)
+    navigator.mediaSession.setActionHandler('nexttrack',nextMusicEvent)
+    navigator.mediaSession.setActionHandler('seekbackward',()=>{
+        changeProgress(checkParam(Number(music.currentTime)-10,0,music.duration))
+    })
+    navigator.mediaSession.setActionHandler('seekforward',()=>{
+        changeProgress(checkParam(Number(music.currentTime)+10,0,music.duration))
+    })
+}
+
 // ====================数据源加载==================== //
 
 /*
@@ -464,6 +522,7 @@ function loadMusicList() {
 // ====================启动==================== //
 
 currentList = loadMusicList()
+mediaActionInit()
 musicInit()
 listViewInit()
 listItemActive()
