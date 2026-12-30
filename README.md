@@ -16,3 +16,12 @@
 也可以只准备MP3文件，脚本读取元数据抽取封面图并生成配置文件
 
 仅供学习参考，代码均由手写
+
+实现步骤参考:[https://blog.cnkrru.top/posts/post-14.md](https://blog.cnkrru.top/posts/post-14.md)
+
+最终效果:
+
+- 桌面端
+![桌面端](https://cdn.jsdelivr.net/gh/cnkrru/static/blog/postImg/post-14/music-1.png)
+- 移动端
+![移动端](https://cdn.jsdelivr.net/gh/cnkrru/static/blog/postImg/post-14/music-2.png)
