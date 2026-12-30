@@ -8,7 +8,7 @@ body {
     font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
 }
 
-.stage {
+.info-area {
     box-sizing: border-box;
     display: flex;
     flex: 1;
@@ -21,7 +21,7 @@ body {
     padding: 48px 40px;
 }
 
-.album {
+.info-detail {
     display: flex;
     flex: none;
     flex-direction: column;
@@ -29,7 +29,7 @@ body {
     width: 300px;
 }
 
-.cover {
+.info-cover {
     display: block;
     width: 100%;
     aspect-ratio: 1 / 1;
@@ -44,9 +44,9 @@ body {
     display: none;
 }
 
-.music-name,
-.artist,
-.music-album {
+.info-name,
+.info-artist,
+.info-album {
     overflow: hidden;
     font-size: 14px;
     color: var(--text-muted);
@@ -54,7 +54,7 @@ body {
     text-overflow: ellipsis;
 }
 
-.music-list {
+.list-area {
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -76,7 +76,7 @@ body {
     cursor: pointer;
 }
 
-.item-name {
+.list-name {
     overflow: hidden;
     font-size: 14px;
     font-weight: 500;
@@ -85,7 +85,7 @@ body {
     text-overflow: ellipsis;
 }
 
-.item-artist {
+.list-artist {
     flex: none;
     font-size: 12px;
     color: var(--text-muted);
@@ -95,22 +95,22 @@ body {
     background: var(--accent-soft);
 }
 
-.list-item-active .item-name {
+.list-item-active .list-name {
     color: var(--accent);
 }
 
 @media (max-width: 768px) {
-    .stage {
+    .info-area {
         flex-direction: column;
         gap: 28px;
         padding: 32px 20px;
     }
 
-    .album {
+    .info-detail {
         width: 62%;
     }
 
-    .music-list {
+    .list-area {
         width: 100%;
         max-height: 34vh;
     }

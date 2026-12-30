@@ -6,12 +6,5 @@
   "author": "Cnkrru",
   "type": "module",
   "main": "main.js",
-  "scripts": {
-    "dev": "serve . -l 5175",
-    "script": "node src/node/inspect.js"
-  },
-  "dependencies": {
-    "music-metadata": "^13.10.0",
-    "serve": "^14.2.8"
-  }
+  "scripts": {}
 }

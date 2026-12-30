@@ -1,4 +1,4 @@
-.player {
+.control-area {
     box-sizing: border-box;
     flex: none;
     width: 100%;
@@ -12,8 +12,8 @@
     gap: 6px;
 }
 
-.progress,
-.vol {
+.progress-el,
+.vol-el {
     appearance: none;
     height: 20px;
     margin: 0;
@@ -21,15 +21,15 @@
     cursor: pointer;
 }
 
-.progress::-webkit-slider-runnable-track,
-.vol::-webkit-slider-runnable-track {
+.progress-el::-webkit-slider-runnable-track,
+.vol-el::-webkit-slider-runnable-track {
     height: 3px;
     border-radius: 2px;
     background: var(--track);
 }
 
-.progress::-webkit-slider-thumb,
-.vol::-webkit-slider-thumb {
+.progress-el::-webkit-slider-thumb,
+.vol-el::-webkit-slider-thumb {
     appearance: none;
     width: 12px;
     height: 12px;
@@ -38,14 +38,14 @@
     background: var(--accent);
 }
 
-.progress-num {
+.progress-value {
     font-size: 12px;
     font-variant-numeric: tabular-nums;
     color: var(--text-muted);
     text-align: right;
 }
 
-.bar {
+.control-bar {
     display: flex;
     align-items: center;
     gap: 24px;
@@ -68,7 +68,7 @@
     cursor: pointer;
 }
 
-.vol-icon-muted {
+.vol-mute {
     display: none;
     flex: none;
     width: 20px;
@@ -77,32 +77,24 @@
     cursor: pointer;
 }
 
-.vol {
+.vol-el {
     flex: 1;
     max-width: 92px;
     min-width: 0;
 }
 
-.controls {
+.control-main {
     display: flex;
     flex: none;
     align-items: center;
     gap: 6px;
 }
 
-.mode-area {
-    display: flex;
+.control-mode {
+    display: inline-flex;
     flex: 1;
     align-items: center;
     justify-content: flex-end;
-}
-
-.modeBtn {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
     height: 36px;
     padding: 0;
     border: none;
@@ -112,14 +104,19 @@
     cursor: pointer;
 }
 
-.modeBtn svg {
+.control-mode svg {
     width: 20px;
     height: 20px;
 }
 
-.prevMusic,
-.playPause,
-.nextMusic {
+.mode-loop,
+.mode-random {
+    display: none;
+}
+
+.control-prev,
+.control-status,
+.control-next {
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -131,24 +128,24 @@
     cursor: pointer;
 }
 
-.prevMusic,
-.nextMusic {
+.control-prev,
+.control-next {
     width: 48px;
     height: 48px;
 }
 
-.playPause {
+.control-status {
     width: 56px;
     height: 56px;
 }
 
-.prevMusic svg,
-.nextMusic svg {
+.control-prev svg,
+.control-next svg {
     width: 26px;
     height: 26px;
 }
 
-.playPause svg {
+.control-status svg {
     width: 32px;
     height: 32px;
 }
@@ -158,25 +155,27 @@
 }
 
 @media (max-width: 768px) {
-    .player {
+    .control-area {
         padding: 16px 20px 18px;
     }
 
-    .bar {
+    .control-bar {
         position: relative;
         flex-wrap: wrap;
         gap: 10px;
     }
 
-    .mode-area {
+    .control-mode {
         position: absolute;
         top: 50%;
         left: 0;
         flex: none;
+        justify-content: center;
+        width: 36px;
         transform: translateY(-50%);
     }
 
-    .controls {
+    .control-main {
         justify-content: center;
         width: 100%;
         margin: 0;
