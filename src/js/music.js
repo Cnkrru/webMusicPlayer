@@ -1,7 +1,10 @@
 // ====================选择器组==================== //
-const audioEl = document.querySelector('.audio')
+const audioMainEl = document.querySelector('.audio')
+const audioStandbyEl = new Audio()
 const progressEl = document.querySelector('.progress-el')
 const volEl = document.querySelector('.vol-el')
+const speedEl = document.querySelector('.speed-el')
+const speedTextEl = document.querySelector('.speed-text')
 
 const controlPrevEl = document.querySelector('.control-prev')
 const controlNextEl = document.querySelector('.control-next')
@@ -18,59 +21,43 @@ const infoArtistEl = document.querySelector('.info-artist')
 const infoAlbumEl = document.querySelector('.info-album')
 const listAreaEl = document.querySelector('.list-area')
 const progressValueEl = document.querySelector('.progress-value')
+const speedValueEl = document.querySelector('.speed-value')
 
 const volIconEl = document.querySelector('.vol-icon')
 const volMuteEl = document.querySelector('.vol-mute')
+const volValueEl = document.querySelector('.vol-value')
 const playIconEl = document.querySelector('.play-icon')
 const pauseIconEl = document.querySelector('.pause-icon')
+const coarsePointer = window.matchMedia('(pointer: coarse)')
 
+const setBtnEl = document.querySelector('.set-btn')
+const setAreaEl = document.querySelector('.set-area')
+const setCloseEl = document.querySelector('.set-close')
 // ====================全局状态==================== //
 
 let index = 0
 let lastVol = 1
-let isPlaying = false
-let isMuted = false
 let mode = 'index'
 const modeList = ['index','loop','random']
+
 // ====================歌曲播放暂停==================== //
 
 /*
- * fn：切换播放图标
- * des：按 isPlaying 状态在播放图标与暂停图标之间切换显示
- * type：private
- * param：无
- * return：无
- * history：2026-12-27 按 isPlaying 切换播放与暂停两个图标
- */
-function changeStatusIcon() {
-    if(isPlaying) {
-        playIconEl.style.display = 'none'
-        pauseIconEl.style.display = 'flex'
-    }
-    else {
-        playIconEl.style.display = 'flex'
-        pauseIconEl.style.display = 'none'
-    }    
-}
-
-/*
  * fn：播放或暂停
- * des：按 isPlaying 决定调用 play 还是 pause，切换后同步按钮图标
+ * des：按 audioEl.paused 决定调用 play 还是 pause，图标改由 play/pause 事件同步
  * type：private
  * param：无
  * return：无
- * history：2026-12-27 按 isPlaying 调用 play 或 pause 并同步图标
+ * history：
+ *   - 2026-12-27 按 isPlaying 调用 play 或 pause 并同步图标
+ *   - 2026-12-31 改用只读属性 audioEl.paused 判断，删掉 isPlaying 与手动切图标
  */
 function changeStatus() {
-    if(isPlaying) {
-        audioEl.pause()
-        isPlaying = !isPlaying
-        changeStatusIcon()
+    if(audioEl.paused) {
+        audioEl.play().catch(()=> {})
     }
     else {
-        audioEl.play()
-        isPlaying = !isPlaying
-        changeStatusIcon()
+        audioEl.pause()
     }
 }
 
@@ -136,6 +123,8 @@ function changeMode() {
     }
     mode = modeList[next]
     changeModeIcon()
+    preloadIndex = -1
+    preloadNext()
 }
 
 controlModeEl.addEventListener('click',()=> {
@@ -152,13 +141,22 @@ controlModeEl.addEventListener('click',()=> {
  * history：
  *   - 2026-12-27，初始化后直接播放
  *   - 2026-12-29 末尾接入列表高亮，切歌后同步选中项
+ *   - 2026-12-31 删除 isPlaying 与手动切图标，改由 play/pause 事件同步
+ *   - 2026-12-31 备用元素已预载当前歌时直接轮换，避免熄屏切歌重新加载
  */
 function changeMusic() {
+    const path = musicList[index].path
+    preloadIndex = -1
+
+    // 预载命中就轮换元素（audioSwap 内完成），没命中只能给当前元素重新加载
+    if(!audioRotate(path)) {
+        audioEl.src = path
+    }
+
     musicInit()
-    audioEl.play()
-    isPlaying = true
-    changeStatusIcon()
+    audioEl.play().catch(()=> {})
     listItemActive()
+    preloadNext()
 }
 
 /*
@@ -170,15 +168,15 @@ function changeMusic() {
  * history：2026-12-27，index 减一并在越界时绕回末尾
  */
 function prevMusicEvent() {
-    if(mode === 'index') {
+    if(mode === 'random'){
+        index = randomIndex()
+    }
+    else {
         index -= 1
         if(index < 0) {
             index = musicList.length - 1
         }
-    }
-    else if(mode === 'random'){
-        index = randomIndex()
-    }
+    }    
     changeMusic()
 }
 
@@ -191,39 +189,31 @@ function prevMusicEvent() {
  * history：2026-12-27 ，index 加一并在越界时绕回第一首
  */
 function nextMusicEvent() {
-    if(mode==='index') {
+    if(mode === 'random') {
+        // 随机模式优先用已预载的那一首，保证切换时能直接轮换
+        index = preloadIndex >= 0 ? preloadIndex : randomIndex()
+    }
+    else {
         index += 1
         if(index>musicList.length-1) {
             index = 0
         }
-    }
-    else if(mode === 'random') {
-        index = randomIndex()
-    }
+    }    
     changeMusic()
 }
 
 controlPrevEl.addEventListener('click',()=> {
     if(mode === 'loop') {
-        index -= 1
-        if(index < 0) {
-            index = musicList.length - 1
-        }
+        audioEl.loop = true
+        
     }
     prevMusicEvent()
 })
 
 controlNextEl.addEventListener('click',()=> {
     if(mode === 'loop') {
-        index += 1
-        if(index>musicList.length-1) {
-            index = 0
-        }        
+        audioEl.loop = false
     }    
-    nextMusicEvent()
-})
-
-audioEl.addEventListener('ended',()=> {
     nextMusicEvent()
 })
 
@@ -273,13 +263,24 @@ function updateProgress() {
     progressValueEl.innerHTML = `${formatTime(audioEl.currentTime)}/${musicList[index].duration}`
 }
 
-audioEl.addEventListener('loadedmetadata',()=> {
-    progressEl.max = audioEl.duration
-})
-
-audioEl.addEventListener('timeupdate',()=> {
-    updateProgress()
-})
+/*
+ * fn：渲染预加载进度
+ * des：取 buffered 最后一段的结束时间换算成百分比写入 --buffered，由 CSS 画成轨道底色
+ * type：private
+ * param：无
+ * return：无
+ * history：
+ *   - 2026-12-31 创建，先只打印 buffered 调试
+ *   - 2026-12-31 改为写 --buffered，并把缓冲进度画到进度条轨道上
+ */
+function renderPreloadProgress() {
+    if(!audioEl.buffered.length || !audioEl.duration) {
+        return
+    }
+    const end = audioEl.buffered.end(audioEl.buffered.length - 1)
+    const percent = Math.min(end / audioEl.duration * 100,100)
+    progressEl.style.setProperty('--buffered',`${percent}%`)
+}
 
 progressEl.addEventListener('input',()=> {
     changeProgress(progressEl.value)
@@ -300,7 +301,7 @@ progressEl.addEventListener('change',()=> {
  * history：2026-12-29 创建，替代原先散落在 setMuted 里的图标切换
  */
 function changeVolIcon() {
-    if(isMuted) {
+    if(audioEl.muted) {
         volIconEl.style.display = 'none'
         volMuteEl.style.display = 'flex'
     }
@@ -321,15 +322,12 @@ function changeVolIcon() {
  *   - 2026-12-29 移除音量文本刷新，改用 volume 滑块的值判断
  *   - 2026-12-29 新增静音状态判断，音量为 0 时切换静音图标
  *   - 2026-12-29 判断条件由字符串比较改为 Number 转换后严格比较
+ *   - 2026-12-31 恢复音量文本刷新，写入 .vol-value
  */
 function changeVol(_vol) {
     audioEl.volume = _vol / 100
-    if(Number(_vol) === 0) {
-        isMuted = true
-    }
-    else {
-        isMuted = false
-    }
+    audioEl.muted = Number(_vol) === 0
+    volValueEl.innerHTML = `${Math.round(_vol)}%`
     changeVolIcon()
 }
 
@@ -344,15 +342,16 @@ function changeVol(_vol) {
  *   - 2026-12-29 改为静音与恢复双向切换，并抽出 changeVolIcon 统一图标
  */
 function setMuted() {
-    isMuted = !isMuted
-    if(audioEl.volume > 0) {
+    audioEl.muted = !audioEl.muted    
+    if(audioEl.muted) {
         lastVol = audioEl.volume
-        audioEl.volume = 0
         volEl.value = 0
+        volValueEl.innerHTML = '0%'
     }
     else {
         audioEl.volume = lastVol
         volEl.value = lastVol * 100
+        volValueEl.innerHTML = `${Math.round(lastVol * 100)}%`
     }
     changeVolIcon()
 }
@@ -371,6 +370,34 @@ volIconEl.addEventListener('click',()=> {
 
 volMuteEl.addEventListener('click',()=> {
     setMuted()
+})
+
+// ====================倍速控制==================== //
+
+/*
+ * fn：设置倍速
+ * des：把滑块上的 0.5~2 写入 playbackRate，刷新倍速文本，非 1 倍时高亮
+ * type：private
+ * param：_rate 目标倍速，取值 0.5~2
+ * return：无
+ * history：2026-12-31 创建，改为滑块后补齐文本刷新与高亮
+ */
+function changeRate(_rate) {
+    audioEl.playbackRate = Number(_rate)
+    speedValueEl.innerHTML = `${_rate}x`
+}
+
+speedEl.addEventListener('input',()=> {
+    changeRate(speedEl.value)
+})
+
+speedEl.addEventListener('change',()=> {
+    changeRate(speedEl.value)
+})
+
+speedTextEl.addEventListener('click',()=> {
+    changeRate(1)
+    speedEl.value = 1
 })
 
 // ====================歌曲列表==================== //
@@ -484,14 +511,21 @@ document.onkeydown = keyEvent
  *   - 2026-12-29 增加歌名与专辑文本渲染，末尾接入系统媒体元数据同步(移动端适配)
  */
 function musicInit() {
-    audioEl.src = musicList[index].path
     infoCoverEl.src = musicList[index].cover
     infoNameEl.innerHTML = `歌名:${musicList[index].id}`
     infoArtistEl.innerHTML = `作者:${musicList[index].artist}`
     infoAlbumEl.innerHTML = `专辑:${musicList[index].album}`
     progressEl.value = 0
+    progressEl.style.setProperty('--buffered','0%')
+    // 轮换到已预载的元素时 loadedmetadata 早已触发过，这里补同步一次时长与缓冲
+    if(audioEl.duration) {
+        progressEl.max = audioEl.duration
+        renderPreloadProgress()
+    }
     volEl.value = audioEl.volume * 100
+    volValueEl.innerHTML = `${Math.round(audioEl.volume * 100)}%`
     progressValueEl.innerHTML = `${formatTime(audioEl.currentTime)}/${musicList[index].duration}`
+    speedValueEl.innerHTML = `${audioEl.playbackRate}x`
     mediaMetadataInit()
 }
 
@@ -521,18 +555,16 @@ function mediaMetadataInit() {
  * type：private
  * param：无
  * return：无
- * history：2026-12-29 创建，接管系统媒体按键
+ * history：
+ *   - 2026-12-29 创建，接管系统媒体按键
+ *   - 2026-12-31 play/pause 回调去掉 isPlaying 与手动切图标，交给音频事件同步
  */
 function mediaActionInit() {
     navigator.mediaSession.setActionHandler('play',()=>{
-        audioEl.play()
-        isPlaying = true
-        changeStatusIcon()
+        audioEl.play().catch(()=> {})
     })
     navigator.mediaSession.setActionHandler('pause',()=>{
         audioEl.pause()
-        isPlaying = false
-        changeStatusIcon()
     })
     navigator.mediaSession.setActionHandler('previoustrack',prevMusicEvent)
     navigator.mediaSession.setActionHandler('nexttrack',nextMusicEvent)
@@ -544,8 +576,194 @@ function mediaActionInit() {
     })
 }
 
+// ====================错误处理==================== //
+
+/*
+ * fn：音频错误处理
+ * des：音频加载或解码失败时按 MediaError.code 给出原因，并自动跳到下一首
+ * type：private
+ * param：event 音频元素的 error 事件对象
+ * return：无
+ * history：
+ *   - 2026-12-31 创建，处理资源缺失与格式不支持
+ *   - 2026-12-31 错误信息改为通过 toast 提示
+ */
+function audioErrorEvent(event) {
+    let message = '未知错误'
+    const code = audioEl.error ? audioEl.error.code : 0
+
+    if(code === 1) {
+        message = '加载被中断'
+    }
+    else if(code === 2) {
+        message = '网络错误'
+    }
+    else if(code === 3) {
+        message = '音频解码失败'
+    }
+    else if(code === 4) {
+        message = '音频不存在或格式不支持'
+    }
+
+    console.error(`播放失败：${message} - ${musicList[index].path}`)
+    toastOpen('error', `播放失败:${message}`)
+
+    // 资源缺失时直接跳下一首；网络或解码问题先不动，避免死循环
+    if(code === 4 && musicList.length > 1) {
+        nextMusicEvent()
+    }
+}
+
+// ====================熄屏续播（双 audio 轮换）==================== //
+// 当前在播的元素与预载下一首的备用元素，切歌时两者互换角色
+let audioEl = audioMainEl
+let preloadAudioEl = audioStandbyEl
+// 备用元素里预载歌曲的下标，随机模式取下一首时沿用，保证与预载一致
+let preloadIndex = -1
+
+/*
+ * fn：轮换 audio 元素
+ * des：备用元素里正好是目标曲时互换两个元素并继承播放参数，否则返回 false 交给调用方重新加载
+ * type：private
+ * param：_path 要播放的音频路径
+ * return：true 已轮换到预载元素，false 未命中预载
+ * history：2026-12-31 创建，从 changeMusic 中抽出轮换分支
+ */
+function audioRotate(_path) {
+    if(preloadAudioEl.dataset.path !== _path) {
+        return false
+    }
+
+    const oldEl = audioEl
+    audioEl = preloadAudioEl
+    preloadAudioEl = oldEl
+    // 音量、静音、倍速、循环属于元素私有属性，换元素时要搬过去
+    audioEl.volume = oldEl.volume
+    audioEl.muted = oldEl.muted
+    audioEl.playbackRate = oldEl.playbackRate
+    audioEl.loop = oldEl.loop
+    audioEl.currentTime = 0
+    oldEl.pause()
+    return true
+}
+
+/*
+ * fn：预载下一首
+ * des：算好下一首的下标，交给备用 audio 元素以 auto 预加载，当前曲结束后可直接轮换
+ * type：private
+ * param：无
+ * return：无
+ * history：2026-12-31 创建，配合双 audio 元素解决熄屏切歌重新加载的问题
+ */
+function preloadNext() {
+    // 原生 loop 会自己循环当前曲，不需要预载下一首
+    if(audioEl.loop) {
+        preloadIndex = -1
+        preloadAudioEl.dataset.path = ''
+        return
+    }
+
+    let nextIndex
+    if(mode === 'random') {
+        nextIndex = preloadIndex >= 0 ? preloadIndex : randomIndex()
+    }
+    else {
+        nextIndex = index + 1
+        if(nextIndex > musicList.length - 1) {
+            nextIndex = 0
+        }
+    }
+
+    const path = musicList[nextIndex].path
+    preloadIndex = nextIndex
+    // 备用元素已经是这首歌时不再重复赋值 src，避免打断加载
+    if(preloadAudioEl.dataset.path === path) {
+        return
+    }
+    preloadAudioEl.preload = 'auto'
+    preloadAudioEl.dataset.path = path
+    preloadAudioEl.src = path
+}
+
+/*
+ * fn：绑定音频事件
+ * des：两个 audio 元素共用一套事件，只有当前在播的 audioEl 触发才处理，避免预载元素干扰界面
+ * type：private
+ * param：_audio 要绑定事件的 audio 元素
+ * return：无
+ * history：2026-12-31 创建，配合双 audio 轮换统一绑定 play/pause/ended/error 等事件
+ */
+function audioEventsInit(_audio) {
+    _audio.addEventListener('play',()=> {
+        if(_audio !== audioEl) return
+        playIconEl.style.display = 'none'
+        pauseIconEl.style.display = 'flex'
+        if('mediaSession' in navigator) {
+            navigator.mediaSession.playbackState = 'playing'
+        }
+        if(!preloadAudioEl.dataset.path) {
+            preloadNext()
+        }
+    })
+
+    _audio.addEventListener('pause',()=> {
+        if(_audio !== audioEl) return
+        playIconEl.style.display = 'flex'
+        pauseIconEl.style.display = 'none'
+        if('mediaSession' in navigator) {
+            navigator.mediaSession.playbackState = 'paused'
+        }
+    })
+
+    _audio.addEventListener('loadedmetadata',()=> {
+        if(_audio !== audioEl) return
+        progressEl.max = audioEl.duration
+        renderPreloadProgress()
+    })
+
+    _audio.addEventListener('timeupdate',()=> {
+        if(_audio !== audioEl) return
+        updateProgress()
+
+        // 熄屏后 ended 来不及触发：后台 + 触屏设备时，趁声音还在播提前切到已预载的下一首
+        if(document.hidden && coarsePointer.matches && !audioEl.loop && !audioEl.paused && audioEl.duration) {
+            const remain = audioEl.duration - audioEl.currentTime
+            if(remain > 0 && remain <= 1.5) {
+                nextMusicEvent()
+            }
+        }
+    })
+
+    _audio.addEventListener('progress',()=> {
+        if(_audio !== audioEl) return
+        renderPreloadProgress()
+    })
+
+    _audio.addEventListener('ended',()=> {
+        if(_audio !== audioEl) return
+        nextMusicEvent()
+    })
+
+    _audio.addEventListener('error',(event)=> {
+        if(_audio !== audioEl) return
+        audioErrorEvent(event)
+    })
+}
+
+// ====================设置面板==================== //
+setBtnEl.addEventListener('click',()=> {
+    setAreaEl.showModal()
+})
+
+setCloseEl.addEventListener('click',()=> {
+    setAreaEl.close()
+})
+
 // ====================启动==================== //
 
+audioEventsInit(audioEl)
+audioEventsInit(preloadAudioEl)
+audioEl.src = musicList[index].path
 mediaActionInit()
 musicInit()
 listViewInit()

@@ -1,0 +1,74 @@
+@media (max-width: 768px) {
+    /* ====================上部：封面与播放列表==================== */
+    .info-area {
+        flex-direction: column;
+        gap: 28px;
+        padding: 32px 20px;
+    }
+
+    .info-detail {
+        width: 62%;
+    }
+
+    .list-area {
+        width: 100%;
+        max-height: 34vh;
+    }
+
+    /* ====================下部：播放器==================== */
+    .control-area {
+        padding: 14px 20px 18px;
+    }
+
+    .progress-area {
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+
+    .progress-value {
+        min-width: 76px;
+        font-size: 11px;
+    }
+
+    /* 移动端控制条只留一排播控按钮，设置按钮贴在右侧 */
+    .control-bar {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .control-main {
+        gap: 6px;
+    }
+
+    .control-prev,
+    .control-next {
+        width: 44px;
+        height: 44px;
+    }
+
+    .control-status {
+        width: 56px;
+        height: 56px;
+    }
+
+    .set-btn {
+        position: absolute;
+        top: 50%;
+        right: 0;
+        width: 44px;
+        height: 44px;
+        transform: translateY(-50%);
+    }
+
+    /* ====================设置面板==================== */
+    .set-row {
+        padding: 14px 0;
+    }
+
+    .vol-el,
+    .speed-el {
+        height: 28px;
+    }
+}
